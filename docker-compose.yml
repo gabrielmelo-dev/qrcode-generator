@@ -7,7 +7,7 @@ services:
     depends_on:
       - minio
     env_file:
-      - .env 
+      - .env
     environment:
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
@@ -23,7 +23,7 @@ services:
     volumes:
       - minio_data:/data
     env_file:
-      - .env 
+      - .env
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
@@ -35,10 +35,9 @@ services:
       - minio
     entrypoint: >
       /bin/sh -c "
-        sleep 5 &&
-        mc alias set localminio http://minio:9000 ${MINIO_ACCESS_KEY} ${MINIO_SECRET_KEY} &&
-        mc mb localminio/${MINIO_BUCKET_NAME} || true &&
-        mc policy set public localminio/${MINIO_BUCKET_NAME}
+        until (/usr/bin/mc alias set localminio http://minio:9000 ${MINIO_ACCESS_KEY} ${MINIO_SECRET_KEY}); do echo 'Aguardando MinIO...'; sleep 1; done;
+        mc mb localminio/${MINIO_BUCKET_NAME} || true;
+        mc anonymous set download localminio/${MINIO_BUCKET_NAME};
       "
     env_file:
       - .env

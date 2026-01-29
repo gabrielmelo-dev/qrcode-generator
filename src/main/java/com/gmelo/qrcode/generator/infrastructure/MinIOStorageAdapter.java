@@ -8,7 +8,6 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.gmelo.qrcode.generator.ports.StoragePort;
@@ -17,13 +16,11 @@ import com.gmelo.qrcode.generator.ports.StoragePort;
 public class MinIOStorageAdapter implements StoragePort {
 
     private final MinioClient minioClient;
-    private final String bucketName;
+    private final MinioProperties minioProperties;
 
-    public MinIOStorageAdapter(
-            MinioClient minioClient,
-            @Value("${minio.bucket-name}") String bucketName) {
+    public MinIOStorageAdapter(MinioClient minioClient, MinioProperties minioProperties) {
         this.minioClient = minioClient;
-        this.bucketName = bucketName;
+        this.minioProperties = minioProperties;
     }
 
     @Override
@@ -31,20 +28,21 @@ public class MinIOStorageAdapter implements StoragePort {
         InputStream inputStream = new ByteArrayInputStream(fileData);
 
         try {
-            boolean found = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
+            boolean found = minioClient
+                    .bucketExists(BucketExistsArgs.builder().bucket(minioProperties.getBucketName()).build());
             if (!found) {
-                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
+                minioClient.makeBucket(MakeBucketArgs.builder().bucket(minioProperties.getBucketName()).build());
             }
 
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(bucketName)
+                            .bucket(minioProperties.getBucketName())
                             .object(fileName)
                             .stream(inputStream, fileData.length, -1)
                             .contentType(contentType)
                             .build());
 
-            return String.format("http://localhost:9000/%s/%s", bucketName, fileName);
+            return String.format("http://localhost:9000/%s/%s", minioProperties.getBucketName(), fileName);
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("Error uploading file", e);

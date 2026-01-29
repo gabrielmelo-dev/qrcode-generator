@@ -2,27 +2,23 @@ package com.gmelo.qrcode.generator.infrastructure;
 
 import io.minio.MinioClient;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class MinIOConfig {
 
-    @Value("${minio.endpoint}")
-    private String minioEndpoint;
+    private final MinioProperties minioProperties;
 
-    @Value("${minio.access-key}")
-    private String minioAccessKey;
-
-    @Value("${minio.secret-key}")
-    private String minioSecretKey;
+    public MinIOConfig(MinioProperties minioProperties) {
+        this.minioProperties = minioProperties;
+    }
 
     @Bean
     public MinioClient minioClient() {
         return MinioClient.builder()
-                .endpoint(minioEndpoint)
-                .credentials(minioAccessKey, minioSecretKey)
+                .endpoint(minioProperties.getEndpoint())
+                .credentials(minioProperties.getAccessKey(), minioProperties.getSecretKey())
                 .build();
     }
 }
